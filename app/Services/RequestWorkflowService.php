@@ -402,6 +402,22 @@ class RequestWorkflowService
                 }
             }
 
+            // Auditor credits/debits (tipos 3 y 4): para liberar en el paso final
+            // son obligatorios el número de orden y el número de crédito.
+            if ($isFinalStep && in_array((int) $requestModel->requestTypeId, [3, 4], true)) {
+                $missing = [];
+                if (trim((string) $requestModel->orderNumber) === '') {
+                    $missing[] = 'número de orden SAP';
+                }
+                if (trim((string) $requestModel->creditNumber) === '') {
+                    $missing[] = 'número de nota de crédito';
+                }
+
+                if (!empty($missing)) {
+                    return ['ok' => false, 'status' => 422, 'payload' => ['message' => 'La solicitud ' . $requestModel->requestNumber . ' no se puede liberar: falta capturar ' . implode(' y ', $missing) . '.']];
+                }
+            }
+
             $activeRequestStep->update(['status' => 'approved', 'completedAt' => now()]);
 
             WorkflowRequestHistory::create([
