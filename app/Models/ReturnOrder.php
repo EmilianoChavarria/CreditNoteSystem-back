@@ -18,6 +18,8 @@ class ReturnOrder extends Model
         'notes',
         'chargeTypeId',
         'customRate',
+        'discountAmount',
+        'discountReason',
         'currency',
         'orderStatus',
     ];
@@ -27,6 +29,7 @@ class ReturnOrder extends Model
         'updatedAt'    => 'datetime',
         'chargeTypeId' => 'integer',
         'customRate'   => 'decimal:2',
+        'discountAmount' => 'decimal:2',
         'orderStatus'  => 'boolean',
     ];
 

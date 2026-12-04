@@ -281,6 +281,26 @@ class ReturnOrderService
     }
 
     /**
+     * Actualiza el descuento (monto fijo sobre el subtotal) de una orden de devolución.
+     * Sin monto (o 0) limpia monto y motivo.
+     */
+    public function updateDiscount(int $returnOrderId, ?float $discountAmount, ?string $discountReason): ReturnOrder
+    {
+        $returnOrder = ReturnOrder::findOrFail($returnOrderId);
+
+        if ($discountAmount === null || $discountAmount <= 0) {
+            $returnOrder->update(['discountAmount' => null, 'discountReason' => null]);
+        } else {
+            $returnOrder->update([
+                'discountAmount' => round($discountAmount, 2),
+                'discountReason' => trim((string) $discountReason),
+            ]);
+        }
+
+        return $returnOrder->fresh();
+    }
+
+    /**
      * Retorna el historial de devoluciones de un producto específico de una factura.
      * Incluye resumen (totalSent, totalReturned, available) y el listado de órdenes.
      */

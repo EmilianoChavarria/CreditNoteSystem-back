@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ReturnOrders\AddReturnOrderItemsInput;
 use App\Http\Requests\ReturnOrders\CreateReturnOrderInput;
 use App\Http\Requests\ReturnOrders\UpdateReturnOrderChargeInput;
+use App\Http\Requests\ReturnOrders\UpdateReturnOrderDiscountInput;
 use App\Http\Requests\ReturnOrders\UpdateReturnOrderItemQuantityInput;
 use App\Http\Resources\ReturnOrderResource;
 use App\Services\ReturnOrderService;
@@ -153,6 +154,25 @@ class ReturnOrderController extends Controller
             $order = $this->returnOrderService->updateCharge($id, $chargeTypeId, $customRate);
 
             return response()->json(ApiResponse::success('Cargo actualizado', new ReturnOrderResource($order)));
+        } catch (ModelNotFoundException) {
+            return response()->json(ApiResponse::error('Orden no encontrada', null, 404), 404);
+        }
+    }
+
+    /**
+     * Actualiza el descuento de una orden de devolución.
+     * PATCH /return-orders/{id}/discount
+     *
+     * Body: { "discountAmount": 85.76, "discountReason": "..." }  ({} = sin descuento)
+     */
+    public function updateDiscount(UpdateReturnOrderDiscountInput $request, int $id)
+    {
+        try {
+            $amount = $request->input('discountAmount') !== null ? (float) $request->input('discountAmount') : null;
+
+            $order = $this->returnOrderService->updateDiscount($id, $amount, $request->input('discountReason'));
+
+            return response()->json(ApiResponse::success('Descuento actualizado', new ReturnOrderResource($order)));
         } catch (ModelNotFoundException) {
             return response()->json(ApiResponse::error('Orden no encontrada', null, 404), 404);
         }
