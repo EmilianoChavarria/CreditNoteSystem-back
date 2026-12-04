@@ -18,6 +18,8 @@ class ReturnOrderResource extends JsonResource
             'notes'        => $this->notes,
             'chargeTypeId' => $this->chargeTypeId,
             'customRate'   => $this->customRate,
+            'discountAmount' => $this->discountAmount,
+            'discountReason' => $this->discountReason,
             'currency'     => $this->currency,
             'chargeType'   => $this->whenLoaded('chargeType'),
             'createdAt'    => $this->createdAt,
