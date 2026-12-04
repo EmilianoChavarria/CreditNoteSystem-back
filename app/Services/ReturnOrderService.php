@@ -297,7 +297,59 @@ class ReturnOrderService
             ]);
         }
 
-        return $returnOrder->fresh();
+        $returnOrder = $returnOrder->fresh();
+        $this->syncLinkedRequestTotals($returnOrder);
+
+        return $returnOrder;
+    }
+
+    /**
+     * Recalcula los montos de la solicitud ligada (lo que muestran las tablas) con la misma
+     * fórmula del formulario: subtotal efectivo - cargo % - descuento, más IVA si aplica.
+     */
+    private function syncLinkedRequestTotals(ReturnOrder $returnOrder): void
+    {
+        $link = ReturnOrderRequest::with(['request', 'items.returnOrderItem'])
+            ->where('returnOrderId', $returnOrder->id)
+            ->first();
+
+        if ($link === null || $link->request === null || $link->items->isEmpty()) {
+            return;
+        }
+
+        $subtotal = 0.0;
+        foreach ($link->items as $item) {
+            if ($item->replenishmentAccepted === 0.0 || $item->warehouseAccepted === 0.0) {
+                continue; // fila rechazada: no suma
+            }
+            $qty = $item->warehouseAccepted
+                ?? $item->replenishmentAccepted
+                ?? (float) ($item->returnOrderItem?->requestedQuantity ?? 0);
+            $subtotal += $qty * (float) ($item->returnOrderItem?->valorUnitario ?? 0);
+        }
+
+        $percent = (float) ($returnOrder->customRate ?? 0);
+        if ($percent <= 0 && $returnOrder->chargeTypeId !== null) {
+            $percent = (float) ($returnOrder->chargeType?->percentage ?? 0);
+        }
+
+        $afterCharge = $subtotal - ($subtotal * ($percent / 100));
+        $net         = max(0.0, $afterCharge - (float) ($returnOrder->discountAmount ?? 0));
+
+        $request = $link->request;
+        $repTotal = $request->hasReplenishmentIva ? $net * 1.16 : $net;
+        $whTotal  = $request->hasWarehouseIva ? $net * 1.16 : $net;
+        $hasIva   = $request->hasReplenishmentIva || $request->hasWarehouseIva;
+
+        $request->update([
+            'amount'              => round($net, 2),
+            'replenishmentAmount' => round($net, 2),
+            'warehouseAmount'     => round($net, 2),
+            'replenishmentTotal'  => round($repTotal, 2),
+            'warehouseTotal'      => round($whTotal, 2),
+            'hasIva'              => $hasIva,
+            'totalAmount'         => round($hasIva ? $net * 1.16 : $net, 2),
+        ]);
     }
 
     /**
